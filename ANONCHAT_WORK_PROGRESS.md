@@ -1,5 +1,41 @@
 # ANONCHAT Work Progress
 
+## Session: 2026-10-28 - Tauri Event Listen Permission
+
+### Task Summary
+- Fix Tauri startup aborting when the frontend registers event listeners.
+
+### Scope
+- Files:
+  - client/src-tauri/capabilities/main.json
+  - ANONCHAT_WORK_PROGRESS.md
+- Subsystems:
+  - tauri
+  - frontend
+
+### Progress Log
+- Traced `Fatal: event.listen not allowed` to the two `listen()` registrations in `client/frontend/src/main.ts`; the first rejection aborts `main()` before `connectRouter()` runs.
+- Added a main-window capability granting only `core:event:allow-listen` and `core:event:allow-unlisten`.
+- Confirmed both Tauri JSON files parse and the frontend production build succeeds.
+
+### Validation Performed
+- `node -e "JSON.parse(...main.json...); JSON.parse(...tauri.conf.json...)"` -> pass - both Tauri config and capability JSON are valid.
+- `cd client/frontend && npm run build` -> pass - TypeScript and Vite production build; existing Three.js chunk-size warning remains.
+- `git -c core.whitespace=cr-at-eol diff --check` -> pass.
+- Windows Tauri runtime relaunch -> not run - this workspace is Linux; permission behavior must be confirmed by rebuilding and running on Windows.
+
+### Risks / Blockers
+- The configured `wss://127.0.0.1` URL requires a local TLS-terminating WSS endpoint; the repository Compose router currently exposes plain `ws://127.0.0.1:8080`.
+- The Compose router sets `ACTIVE_PROXIES=[]`, so successful route selection also requires configuring at least three eligible proxy nodes and an HTTPS registry endpoint.
+
+### Next Actions
+1. Rebuild and relaunch the Tauri app on Windows, then confirm the `event.listen` fatal error is gone.
+2. For local Compose, add/configure TLS termination and active proxies, or use a secure remote deployment's actual endpoint URLs.
+
+### Final Outcome
+- Status: partial
+- Summary: Added the narrowly scoped event subscription capability; frontend validation passes, while Windows runtime and actual service connectivity remain to be tested.
+
 ## Session: 2026-10-28 - Windows Resource Icon
 
 ### Task Summary
