@@ -2,6 +2,13 @@ pub mod device_bootstrap;
 pub mod onion;
 pub mod panic_destruction;
 
+pub const SECURITY_ABI_VERSION: u32 = 1;
+
+#[no_mangle]
+pub extern "C" fn anonchat_security_abi_version() -> u32 {
+    SECURITY_ABI_VERSION
+}
+
 pub use device_bootstrap::{
     BootstrapArtifact, BootstrapError, DeviceBootstrapOutput, EncryptedDeviceMaterialStore,
     KeyMaterialProtector, bootstrap_or_load,

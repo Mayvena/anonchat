@@ -1559,3 +1559,61 @@
 ### Final Outcome
 - Status: complete
 - Summary: Browser-mode sends now fail before invoking Tauri IPC with an explicit explanation; frontend build passed.
+
+## Session: 2026-12-07 21:07 EET - Windows C# Client Start
+
+### Task Summary
+- Begin implementing the planned native Windows client while preserving the existing Tauri app and Rust-owned security operations.
+
+### Scope
+- Files:
+  - WINDOWS_CSHARP_CLIENT_PLAN.md
+  - ANONCHAT_WORK_PROGRESS.md
+  - client/security-core/Cargo.toml
+  - client/security-core/src/lib.rs
+  - client/windows/ (new spike and client files, subject to native spike result)
+- Subsystems:
+  - security-core
+  - Windows client
+
+### Plan
+1. Verify the current router, frontend, Tauri, and Rust contracts, and inspect the available Windows toolchain.
+2. Add and build a harmless versioned Rust C ABI probe; load and call it from C# on Windows.
+3. If the boundary is safe and the spike passes, proceed with the first client implementation slice, focused tests, and documentation.
+
+### Progress Log
+- 21:07 Read the plan and project guidance; confirmed there is no existing `client/windows` project and preserved the unrelated untracked `.vs/` directory.
+- 21:07 Read the live router session/message, heartbeat, size-limit, Tauri event/IPC, and Rust packet-size contracts.
+- 21:07 Confirmed Windows x64 MSVC Rust target is installed; only .NET SDK 11 is installed, so .NET 8 validation may require a targeting pack restore.
+- Added `cdylib` output and a scalar ABI version probe in security-core; created a C# loader that releases the library handle on every post-load path.
+- Native loading spike passed: the self-contained .NET 8 x64 process loaded the Rust DLL and called ABI version 1 without passing data or secrets.
+- 21:23 Scaffolded the .NET 8 solution, WPF shell, core contracts, security interop wrapper, and router contract tests.
+- 21:23 Added typed session/message parsing, outgoing message serialization, connection states, reconnect-delay policy, and size/malformed-envelope tests.
+- 21:24 Kept the server-issued session credential model and its parser internal to the core assembly so the WPF app cannot consume the bearer credential.
+
+### Validation Performed
+- `dotnet build client/windows/spikes/NativeLoad/NativeLoad.csproj --configuration Release` -> pass - .NET 8 x64 loader compiled with 0 warnings and 0 errors.
+- `cargo build --manifest-path client/security-core/Cargo.toml --target x86_64-pc-windows-msvc --release` -> pass - Windows x64 DLL built; existing `unused_mut` warning in `device_bootstrap.rs` remains.
+- `dotnet run --project client/windows/spikes/NativeLoad/NativeLoad.csproj --configuration Release -- client/security-core/target/x86_64-pc-windows-msvc/release/security_core.dll` -> fail - .NET 8 x64 shared runtime is absent.
+- `dotnet publish client/windows/spikes/NativeLoad/NativeLoad.csproj --configuration Release --runtime win-x64 --self-contained true` -> pass - produced self-contained x64 probe.
+- `client/windows/spikes/NativeLoad/bin/Release/net8.0/win-x64/publish/NativeLoad.exe client/security-core/target/x86_64-pc-windows-msvc/release/security_core.dll` -> pass - loaded ABI v1 through `SecurityCoreLibrary`.
+- `client/windows/spikes/NativeLoad/bin/Release/net8.0/win-x64/publish/NativeLoad.exe client/windows/missing-security-core.dll` -> pass - explicit load error and exit code 3.
+- `dotnet test client/windows/tests/AnonChat.Core.Tests/AnonChat.Core.Tests.csproj --configuration Release` -> fail - test binaries built, but x64 test host could not start without .NET 8 x64 runtime.
+- `dotnet test client/windows/tests/AnonChat.Core.Tests/AnonChat.Core.Tests.csproj --configuration Release --arch x86` -> pass - 11 tests passed on installed .NET 8 x86 runtime.
+- `dotnet build client/windows/AnonChat.sln --configuration Release` -> pass - all four solution projects built with 0 warnings and 0 errors.
+- `run_build` on the solution and WPF project -> unavailable - Visual Studio reports no active build configuration; the explicit Release `dotnet build` above passed.
+- `git -c core.whitespace=cr-at-eol diff --check` -> pass.
+
+### Risks / Blockers
+- Live router WebSocket transport, auth/reconnect behavior, heartbeat, and message delivery are not implemented yet; the current UI is a status shell.
+- The C ABI currently exposes only its version. Security operations, packet buffers, ownership, failure cleanup, and zeroization still need a separately reviewed contract.
+- The local machine lacks a .NET 8 x64 shared runtime; the x64 native probe is self-contained, and unit tests ran on the installed .NET 8 x86 runtime.
+
+### Next Actions
+1. Implement and integration-test the router WebSocket client against current session authentication, heartbeat, reconnect, and envelope behavior.
+2. Define safe native packet API ownership and errors before implementing security integration; preserve the fixed 4096-byte Rust packet.
+3. Wire the WPF view model to the verified core services without adding durable message storage.
+
+### Final Outcome
+- Status: partial
+- Summary: The native loading spike and first tested .NET 8 WPF/core/interoperability foundation are complete; transport and security operations remain follow-up phases.

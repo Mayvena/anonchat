@@ -4,3 +4,6 @@ docker-compose.override.yml
 node_modules/
 dist/
 /client/security-core/target/
+**/bin/
+**/obj/
+.vs/

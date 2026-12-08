@@ -42,11 +42,17 @@ invariant.
    - Prove C# can load it and call a minimal harmless API.
    - Decide native library packaging and error/buffer ownership before adding
      security operations.
+   - Initial spike verified: a self-contained .NET 8 x64 process loads the
+     Windows `security-core` DLL and calls ABI v1. This proves library loading
+     only; no security operations, secrets, or buffers cross the ABI yet.
 3. **Core client**
    - Implement typed router envelopes and connection states.
    - Preserve session authentication, reconnect behavior, and current message
      size limits.
    - Keep session credentials in memory for the initial MVP.
+   - Initial slice in place: typed `session`/`message` codecs, outgoing router
+     message serialization, capped reconnect-delay policy, and contract tests;
+     live WebSocket transport and reconnect integration remain pending.
 4. **Security integration**
    - Expose only the Rust operations needed by the app through a narrow C ABI.
    - Preserve zeroization, fail-closed errors, and packet-size checks.
